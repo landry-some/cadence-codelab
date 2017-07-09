@@ -1,0 +1,25 @@
+package eats
+
+import (
+	"code.uber.internal/devexp/cadence-codelab/eatsapp/activity/eats"
+	"go.uber.org/cadence"
+	"go.uber.org/zap"
+	"time"
+)
+
+func chargeOrder(ctx cadence.Context, orderID string) error {
+
+	ao := cadence.ActivityOptions{
+		ScheduleToStartTimeout: time.Minute * 5,
+		StartToCloseTimeout:    time.Minute * 15,
+	}
+	ctx = cadence.WithActivityOptions(ctx, ao)
+
+	err := cadence.ExecuteActivity(ctx, eats.ChargeOrderActivity, orderID).Get(ctx, nil)
+	if err != nil {
+		cadence.GetLogger(ctx).Error("Failed to send order to restaurant", zap.Error(err))
+		return err
+	}
+
+	return nil
+}

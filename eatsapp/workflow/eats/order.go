@@ -1,0 +1,29 @@
+package eats
+
+import (
+	"code.uber.internal/devexp/cadence-codelab/eatsapp/workflow/restaurant"
+	"go.uber.org/cadence"
+	"go.uber.org/zap"
+	"time"
+)
+
+func placeRestaurantOrder(ctx cadence.Context, orderID string, items []string) (time.Duration, error) {
+	execution := cadence.GetWorkflowInfo(ctx).WorkflowExecution
+
+	cwo := cadence.ChildWorkflowOptions{
+		// Do not specify WorkflowID if you want cadence to generate a unique ID for child execution
+		WorkflowID:                   "PO_" + orderID,
+		ExecutionStartToCloseTimeout: time.Minute * 30,
+	}
+
+	ctx = cadence.WithChildWorkflowOptions(ctx, cwo)
+
+	var eta time.Duration
+	err := cadence.ExecuteChildWorkflow(ctx, restaurant.OrderWorkflow, execution.RunID, orderID, items).Get(ctx, &eta)
+	if err != nil {
+		cadence.GetLogger(ctx).Error("PlaceOrder failed.", zap.Error(err))
+		return 0, err
+	}
+
+	return eta, nil
+}
