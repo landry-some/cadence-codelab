@@ -1,4 +1,4 @@
-package model
+package eats
 
 import (
 	s "go.uber.org/cadence/.gen/go/shared"

@@ -3,7 +3,7 @@ package courier
 import (
 	"time"
 
-	"code.uber.internal/devexp/cadence-codelab/eatsapp/activity/courier"
+	"code.uber.internal/devexp/cadence-codelab/eatsapp/worker/activity/courier"
 
 	"go.uber.org/cadence"
 	"go.uber.org/zap"

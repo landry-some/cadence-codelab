@@ -6,6 +6,9 @@ import (
 
 	"code.uber.internal/devexp/cadence-codelab/common"
 	"code.uber.internal/devexp/cadence-codelab/eatsapp/webserver/service"
+	"code.uber.internal/devexp/cadence-codelab/eatsapp/webserver/service/courier"
+	"code.uber.internal/devexp/cadence-codelab/eatsapp/webserver/service/eats"
+	"code.uber.internal/devexp/cadence-codelab/eatsapp/webserver/service/restaurant"
 )
 
 func main() {
@@ -18,11 +21,11 @@ func main() {
 
 	service.LoadTemplates()
 
-	restaurant := service.NewRestaurant(workflowClient, "eatsapp/webserver/assets/data/menu.yaml")
+	restaurant := restaurant.NewService(workflowClient, "eatsapp/webserver/assets/data/menu.yaml")
 
 	http.Handle("/restaurant", restaurant)
-	http.Handle("/courier", service.NewCourier(workflowClient))
-	http.Handle("/eats-orders", service.NewEats(workflowClient, restaurant.GetMenu()))
+	http.Handle("/courier", courier.NewService(workflowClient))
+	http.Handle("/eats-orders", eats.NewService(workflowClient, restaurant.GetMenu()))
 	http.Handle("/", http.FileServer(http.Dir(".")))
 
 	http.HandleFunc("/eats-menu", func(w http.ResponseWriter, r *http.Request) {

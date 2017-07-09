@@ -1,11 +1,9 @@
-package transform
+package eats
 
 import (
 	"errors"
 	"path"
 	"strconv"
-
-	"code.uber.internal/devexp/cadence-codelab/eatsapp/webserver/model"
 
 	"go.uber.org/cadence"
 	s "go.uber.org/cadence/.gen/go/shared"
@@ -13,7 +11,7 @@ import (
 
 type (
 	// TransformFunc type defining the signature of transform function.
-	transformFunc func(event *s.HistoryEvent, tasks *model.TaskGroup) error
+	transformFunc func(event *s.HistoryEvent, tasks *TaskGroup) error
 
 	// TaskGroupExecution implements object to transform a workflow history into a TaskGroup.
 	TaskGroupExecution struct {
@@ -52,12 +50,12 @@ func NewTaskGroupExecution(c cadence.Client) *TaskGroupExecution {
 }
 
 // Transform converts a workflow execution history into a TaskGroup structure.
-func (h *TaskGroupExecution) Transform(workflowID string, runID string) (*model.TaskGroup, error) {
-	tasks := &model.TaskGroup{
+func (h *TaskGroupExecution) Transform(workflowID string, runID string) (*TaskGroup, error) {
+	tasks := &TaskGroup{
 		ID:      workflowID,
 		RunID:   runID,
-		Tasks:   make([]*model.Task, 0),
-		TaskMap: make(map[int64]*model.Task),
+		Tasks:   make([]*Task, 0),
+		TaskMap: make(map[int64]*Task),
 	}
 
 	history, err := h.client.GetWorkflowHistory(workflowID, runID)
@@ -82,37 +80,37 @@ func (h *TaskGroupExecution) Transform(workflowID string, runID string) (*model.
 	return tasks, nil
 }
 
-func (h *TaskGroupExecution) tfActivityTaskScheduled(event *s.HistoryEvent, tasks *model.TaskGroup) error {
+func (h *TaskGroupExecution) tfActivityTaskScheduled(event *s.HistoryEvent, tasks *TaskGroup) error {
 	name := event.ActivityTaskScheduledEventAttributes.ActivityType.Name
 	return h.createTask(event, name, tasks)
 }
 
-func (h *TaskGroupExecution) tfActivityTaskStarted(event *s.HistoryEvent, tasks *model.TaskGroup) error {
+func (h *TaskGroupExecution) tfActivityTaskStarted(event *s.HistoryEvent, tasks *TaskGroup) error {
 	id := *event.ActivityTaskStartedEventAttributes.ScheduledEventId
 	return h.setTaskStatus(tasks, id, "r")
 }
 
-func (h *TaskGroupExecution) tfActivityTaskCompleted(event *s.HistoryEvent, tasks *model.TaskGroup) error {
+func (h *TaskGroupExecution) tfActivityTaskCompleted(event *s.HistoryEvent, tasks *TaskGroup) error {
 	id := *event.ActivityTaskCompletedEventAttributes.ScheduledEventId
 	return h.setTaskStatus(tasks, id, "c")
 }
 
-func (h *TaskGroupExecution) tfActivityTaskFailed(event *s.HistoryEvent, tasks *model.TaskGroup) error {
+func (h *TaskGroupExecution) tfActivityTaskFailed(event *s.HistoryEvent, tasks *TaskGroup) error {
 	id := *event.ActivityTaskFailedEventAttributes.ScheduledEventId
 	return h.setTaskStatus(tasks, id, "f")
 }
 
-func (h *TaskGroupExecution) tfActivityTaskTimedOut(event *s.HistoryEvent, tasks *model.TaskGroup) error {
+func (h *TaskGroupExecution) tfActivityTaskTimedOut(event *s.HistoryEvent, tasks *TaskGroup) error {
 	id := *event.ActivityTaskTimedOutEventAttributes.ScheduledEventId
 	return h.setTaskStatus(tasks, id, "t")
 }
 
-func (h *TaskGroupExecution) tfStartChildWorkflowExecutionInitiated(event *s.HistoryEvent, tasks *model.TaskGroup) error {
+func (h *TaskGroupExecution) tfStartChildWorkflowExecutionInitiated(event *s.HistoryEvent, tasks *TaskGroup) error {
 	name := event.StartChildWorkflowExecutionInitiatedEventAttributes.WorkflowType.Name
 	return h.createTask(event, name, tasks)
 }
 
-func (h *TaskGroupExecution) tfChildWorkflowExecutionStarted(event *s.HistoryEvent, tasks *model.TaskGroup) error {
+func (h *TaskGroupExecution) tfChildWorkflowExecutionStarted(event *s.HistoryEvent, tasks *TaskGroup) error {
 	id := *event.ChildWorkflowExecutionStartedEventAttributes.InitiatedEventId
 	task, found := tasks.TaskMap[id]
 	if !found {
@@ -130,54 +128,54 @@ func (h *TaskGroupExecution) tfChildWorkflowExecutionStarted(event *s.HistoryEve
 	return nil
 }
 
-func (h *TaskGroupExecution) tfChildWorkflowExecutionCompleted(event *s.HistoryEvent, tasks *model.TaskGroup) error {
+func (h *TaskGroupExecution) tfChildWorkflowExecutionCompleted(event *s.HistoryEvent, tasks *TaskGroup) error {
 	id := *event.ChildWorkflowExecutionCompletedEventAttributes.InitiatedEventId
 	return h.setTaskStatus(tasks, id, "c")
 }
 
-func (h *TaskGroupExecution) tfChildWorkflowExecutionFailed(event *s.HistoryEvent, tasks *model.TaskGroup) error {
+func (h *TaskGroupExecution) tfChildWorkflowExecutionFailed(event *s.HistoryEvent, tasks *TaskGroup) error {
 	id := *event.ChildWorkflowExecutionFailedEventAttributes.InitiatedEventId
 	return h.setTaskStatus(tasks, id, "f")
 }
 
-func (h *TaskGroupExecution) tfChildWorkflowExecutionTimedOut(event *s.HistoryEvent, tasks *model.TaskGroup) error {
+func (h *TaskGroupExecution) tfChildWorkflowExecutionTimedOut(event *s.HistoryEvent, tasks *TaskGroup) error {
 	id := *event.ChildWorkflowExecutionTimedOutEventAttributes.InitiatedEventId
 	return h.setTaskStatus(tasks, id, "t")
 }
 
-func (h *TaskGroupExecution) tfTimerStarted(event *s.HistoryEvent, tasks *model.TaskGroup) error {
+func (h *TaskGroupExecution) tfTimerStarted(event *s.HistoryEvent, tasks *TaskGroup) error {
 	name := "timer.WaitForDeadline"
 	h.createTask(event, &name, tasks)
 	return h.setTaskStatus(tasks, *event.EventId, "r")
 }
 
-func (h *TaskGroupExecution) tfTimerCanceled(event *s.HistoryEvent, tasks *model.TaskGroup) error {
+func (h *TaskGroupExecution) tfTimerCanceled(event *s.HistoryEvent, tasks *TaskGroup) error {
 	id := *event.TimerCanceledEventAttributes.StartedEventId
 	return h.setTaskStatus(tasks, id, "ca")
 }
 
-func (h *TaskGroupExecution) tfTimerFired(event *s.HistoryEvent, tasks *model.TaskGroup) error {
+func (h *TaskGroupExecution) tfTimerFired(event *s.HistoryEvent, tasks *TaskGroup) error {
 	id := *event.TimerFiredEventAttributes.StartedEventId
 	return h.setTaskStatus(tasks, id, "c")
 }
 
-func (h *TaskGroupExecution) tfWorkflowExecutionStarted(event *s.HistoryEvent, tasks *model.TaskGroup) error {
+func (h *TaskGroupExecution) tfWorkflowExecutionStarted(event *s.HistoryEvent, tasks *TaskGroup) error {
 	tasks.Status = "r"
 	return nil
 }
 
-func (h *TaskGroupExecution) tfWorkflowExecutionCompleted(event *s.HistoryEvent, tasks *model.TaskGroup) error {
+func (h *TaskGroupExecution) tfWorkflowExecutionCompleted(event *s.HistoryEvent, tasks *TaskGroup) error {
 	tasks.Status = "c"
 	return nil
 }
 
-func (h *TaskGroupExecution) tfWorkflowExecutionFailed(event *s.HistoryEvent, tasks *model.TaskGroup) error {
+func (h *TaskGroupExecution) tfWorkflowExecutionFailed(event *s.HistoryEvent, tasks *TaskGroup) error {
 	tasks.Status = "f"
 	return nil
 }
 
-func (h *TaskGroupExecution) createTask(event *s.HistoryEvent, name *string, tasks *model.TaskGroup) error {
-	task := &model.Task{
+func (h *TaskGroupExecution) createTask(event *s.HistoryEvent, name *string, tasks *TaskGroup) error {
+	task := &Task{
 		ID:     *event.EventId,
 		Name:   path.Ext(*name)[1:],
 		Status: "s",
@@ -189,7 +187,7 @@ func (h *TaskGroupExecution) createTask(event *s.HistoryEvent, name *string, tas
 	return nil
 }
 
-func (h *TaskGroupExecution) setTaskStatus(tasks *model.TaskGroup, id int64, status model.TaskStatus) error {
+func (h *TaskGroupExecution) setTaskStatus(tasks *TaskGroup, id int64, status TaskStatus) error {
 	task, found := tasks.TaskMap[id]
 	if !found {
 		return errors.New("Could not find ActivityTaskScheduled event: " + strconv.FormatInt(id, 10))

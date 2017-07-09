@@ -1,7 +1,7 @@
 package eats
 
 import (
-	"code.uber.internal/devexp/cadence-codelab/eatsapp/activity/eats"
+	"code.uber.internal/devexp/cadence-codelab/eatsapp/worker/activity/eats"
 	"go.uber.org/cadence"
 	"go.uber.org/zap"
 	"time"

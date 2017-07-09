@@ -6,7 +6,7 @@ import (
 	"go.uber.org/cadence"
 	"go.uber.org/zap"
 
-	"code.uber.internal/devexp/cadence-codelab/eatsapp/activity/restaurant"
+	"code.uber.internal/devexp/cadence-codelab/eatsapp/worker/activity/restaurant"
 )
 
 func init() {

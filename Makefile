@@ -20,7 +20,7 @@ cli: vendor/glide.updated mkbins $(COMMON_SRC)
 	go build -i -o bins/cli tools/cli.go
 
 eats: vendor/glide.updated mkbins $(COMMON_SRC)
-	go build -i -o bins/eats_worker eatsapp/worker.go
+	go build -i -o bins/eats_worker eatsapp/worker/main.go
 	go build -i -o bins/eats_server eatsapp/webserver/main.go
 
 bins: cli helloworld eats
