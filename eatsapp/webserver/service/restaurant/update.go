@@ -1,6 +1,7 @@
 package restaurant
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -22,7 +23,7 @@ func (h *RestaurantService) updateOrder(w http.ResponseWriter, r *http.Request) 
 
 	switch action {
 	case "accept":
-		err := h.client.CompleteActivity(order.TaskToken, "ACCEPTED", nil)
+		err := h.client.CompleteActivity(context.Background(), order.TaskToken, "ACCEPTED", nil)
 		if err != nil {
 			order.Status = OSRejected
 		} else {
@@ -30,18 +31,18 @@ func (h *RestaurantService) updateOrder(w http.ResponseWriter, r *http.Request) 
 		}
 
 	case "decline":
-		h.client.CompleteActivity(order.TaskToken, "REJECTED", errors.New("Order rejected"))
+		h.client.CompleteActivity(context.Background(), order.TaskToken, "REJECTED", errors.New("Order rejected"))
 		order.Status = OSRejected
 
 	case "ready":
-		err := h.client.SignalWorkflow(order.ReadySignal.WorkflowID, order.ReadySignal.RunID, order.ID, "ORDER_READY")
+		err := h.client.SignalWorkflow(context.Background(), order.ReadySignal.WorkflowID, order.ReadySignal.RunID, order.ID, "ORDER_READY")
 		if err != nil {
 			fmt.Printf("%s", err)
 		}
 		order.Status = OSReady
 
 	case "sent":
-		err := h.client.SignalWorkflow(order.PickUpSignal.WorkflowID, order.PickUpSignal.RunID, order.ID, "ORDER_PICKED_UP")
+		err := h.client.SignalWorkflow(context.Background(), order.PickUpSignal.WorkflowID, order.PickUpSignal.RunID, order.ID, "ORDER_PICKED_UP")
 		if err != nil {
 			fmt.Printf("%s", err)
 		}

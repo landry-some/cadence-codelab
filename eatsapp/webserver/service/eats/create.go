@@ -1,12 +1,14 @@
 package eats
 
 import (
-	"code.uber.internal/devexp/cadence-codelab/eatsapp/worker/workflow/eats"
+	"context"
 	"fmt"
-	"go.uber.org/cadence"
 	"net/http"
 	"strings"
 	"time"
+
+	"code.uber.internal/devexp/cadence-codelab/eatsapp/worker/workflow/eats"
+	"go.uber.org/cadence/client"
 )
 
 func (h *EatsService) create(w http.ResponseWriter, r *http.Request) {
@@ -23,13 +25,13 @@ func (h *EatsService) create(w http.ResponseWriter, r *http.Request) {
 
 	orderID := fmt.Sprintf("EO-USR-JOE-%v", time.Now().Unix())
 
-	workflowOptions := cadence.StartWorkflowOptions{
+	workflowOptions := client.StartWorkflowOptions{
 		ID:                              orderID,
 		TaskList:                        cadenceTaskList,
 		ExecutionStartToCloseTimeout:    10 * time.Minute,
 		DecisionTaskStartToCloseTimeout: 10 * time.Minute,
 	}
-	execution, err := h.client.StartWorkflow(
+	execution, err := h.client.StartWorkflow(context.Background(),
 		workflowOptions, eats.OrderWorkflow, orderID, r.Form["item-id"])
 	if err != nil {
 		if strings.HasPrefix(err.Error(), "WorkflowExecutionAlreadyStartedError") {

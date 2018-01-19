@@ -1,17 +1,18 @@
 package common
 
 import (
+	"context"
 	"fmt"
 	"io/ioutil"
 
-	"go.uber.org/cadence"
-	m "go.uber.org/cadence/.gen/go/cadence"
+	"go.uber.org/cadence/.gen/go/cadence/workflowserviceclient"
 	s "go.uber.org/cadence/.gen/go/shared"
-	"go.uber.org/cadence/common"
+	"go.uber.org/cadence/client"
+	"go.uber.org/cadence/worker"
 	"go.uber.org/zap"
+	yaml "gopkg.in/yaml.v2"
 
 	"github.com/uber-go/tally"
-	"gopkg.in/yaml.v2"
 )
 
 const (
@@ -21,7 +22,7 @@ const (
 type (
 	// .
 	Runtime struct {
-		Service m.TChanWorkflowService
+		Service workflowserviceclient.Interface
 		Scope   tally.Scope
 		Logger  *zap.Logger
 		Config  Configuration
@@ -84,10 +85,10 @@ func (h *Runtime) doInit() {
 	}
 	domainClient, _ := h.Builder.BuildCadenceDomainClient()
 	request := &s.RegisterDomainRequest{
-		Name:                                   common.StringPtr(h.Config.DomainName),
-		Description:                            common.StringPtr("domain for cadence sample code"),
-		WorkflowExecutionRetentionPeriodInDays: common.Int32Ptr(3)}
-	err = domainClient.Register(request)
+		Name:                                   StringPtr(h.Config.DomainName),
+		Description:                            StringPtr("domain for cadence sample code"),
+		WorkflowExecutionRetentionPeriodInDays: Int32Ptr(3)}
+	err = domainClient.Register(context.Background(), request)
 	if err != nil {
 		if _, ok := err.(*s.DomainAlreadyExistsError); !ok {
 			panic(err)
@@ -100,14 +101,14 @@ func (h *Runtime) doInit() {
 }
 
 // StartWorkflow starts a workflow
-func (h *Runtime) StartWorkflow(options cadence.StartWorkflowOptions, workflow interface{}, args ...interface{}) {
+func (h *Runtime) StartWorkflow(options client.StartWorkflowOptions, workflow interface{}, args ...interface{}) {
 	workflowClient, err := h.Builder.BuildCadenceClient()
 	if err != nil {
 		h.Logger.Error("Failed to build cadence client.", zap.Error(err))
 		panic(err)
 	}
 
-	we, err := workflowClient.StartWorkflow(options, workflow, args...)
+	we, err := workflowClient.StartWorkflow(context.Background(), options, workflow, args...)
 	if err != nil {
 		h.Logger.Error("Failed to create workflow", zap.Error(err))
 		panic("Failed to create workflow.")
@@ -118,8 +119,8 @@ func (h *Runtime) StartWorkflow(options cadence.StartWorkflowOptions, workflow i
 }
 
 // StartWorkers starts workflow worker and activity worker based on configured options.
-func (h *Runtime) StartWorkers(domainName, groupName string, options cadence.WorkerOptions) {
-	worker := cadence.NewWorker(h.Service, domainName, groupName, options)
+func (h *Runtime) StartWorkers(domainName, groupName string, options worker.Options) {
+	worker := worker.New(h.Service, domainName, groupName, options)
 	err := worker.Start()
 	if err != nil {
 		h.Logger.Error("Failed to start workers.", zap.Error(err))

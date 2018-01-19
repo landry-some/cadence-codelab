@@ -2,24 +2,25 @@ package courier
 
 import (
 	"errors"
-	"go.uber.org/cadence"
+
+	"go.uber.org/cadence/workflow"
 	"go.uber.org/zap"
 )
 
-func waitForRestaurantPickupConfirmation(ctx cadence.Context, signalName string) error {
+func waitForRestaurantPickupConfirmation(ctx workflow.Context, signalName string) error {
 	// wait until it is time to dispatch a courier
-	s := cadence.NewSelector(ctx)
+	s := workflow.NewSelector(ctx)
 
 	var signalVal string
-	signalChan := cadence.GetSignalChannel(ctx, signalName)
-	s.AddReceive(signalChan, func(c cadence.Channel, more bool) {
+	signalChan := workflow.GetSignalChannel(ctx, signalName)
+	s.AddReceive(signalChan, func(c workflow.Channel, more bool) {
 		c.Receive(ctx, &signalVal)
-		cadence.GetLogger(ctx).Info("Received order status signal!", zap.String("value", signalVal))
+		workflow.GetLogger(ctx).Info("Received order status signal!", zap.String("value", signalVal))
 	})
 	s.Select(ctx)
 
 	if len(signalVal) > 0 && signalVal != "ORDER_PICKED_UP" {
-		cadence.GetLogger(ctx).Error("Recieved non-ready signal!", zap.String("Signal", signalVal))
+		workflow.GetLogger(ctx).Error("Recieved non-ready signal!", zap.String("Signal", signalVal))
 		return errors.New("signalVal")
 	}
 

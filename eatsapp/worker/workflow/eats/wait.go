@@ -2,33 +2,34 @@ package eats
 
 import (
 	"errors"
-	"go.uber.org/cadence"
-	"go.uber.org/zap"
 	"time"
+
+	"go.uber.org/cadence/workflow"
+	"go.uber.org/zap"
 )
 
-func waitForRestaurant(ctx cadence.Context, signalName string, eta time.Duration) error {
+func waitForRestaurant(ctx workflow.Context, signalName string, eta time.Duration) error {
 
 	// wait until it is time to dispatch a courier
-	s := cadence.NewSelector(ctx)
+	s := workflow.NewSelector(ctx)
 
-	ctx1, cancel := cadence.WithCancel(ctx)
-	etaTimer := cadence.NewTimer(ctx1, eta)
-	s.AddFuture(etaTimer, func(f cadence.Future) {
+	ctx1, cancel := workflow.WithCancel(ctx)
+	etaTimer := workflow.NewTimer(ctx1, eta)
+	s.AddFuture(etaTimer, func(f workflow.Future) {
 		f.Get(ctx, nil)
 	})
 
 	var signalVal string
-	signalChan := cadence.GetSignalChannel(ctx, signalName)
-	s.AddReceive(signalChan, func(c cadence.Channel, more bool) {
+	signalChan := workflow.GetSignalChannel(ctx, signalName)
+	s.AddReceive(signalChan, func(c workflow.Channel, more bool) {
 		c.Receive(ctx, &signalVal)
 		cancel()
-		cadence.GetLogger(ctx).Info("Received order status signal!", zap.String("value", signalVal))
+		workflow.GetLogger(ctx).Info("Received order status signal!", zap.String("value", signalVal))
 	})
 	s.Select(ctx)
 
 	if len(signalVal) > 0 && signalVal != "ORDER_READY" {
-		cadence.GetLogger(ctx).Error("Recieved non-ready signal!", zap.String("Signal", signalVal))
+		workflow.GetLogger(ctx).Error("Recieved non-ready signal!", zap.String("Signal", signalVal))
 		return errors.New("signalVal")
 	}
 

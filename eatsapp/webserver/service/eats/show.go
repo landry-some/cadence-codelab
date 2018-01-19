@@ -1,13 +1,15 @@
 package eats
 
 import (
-	"code.uber.internal/devexp/cadence-codelab/eatsapp/webserver/service"
-	"code.uber.internal/devexp/cadence-codelab/eatsapp/worker/workflow/eats"
-	s "go.uber.org/cadence/.gen/go/shared"
+	"context"
 	"net/http"
 	"reflect"
 	"runtime"
 	"time"
+
+	"code.uber.internal/devexp/cadence-codelab/eatsapp/webserver/service"
+	"code.uber.internal/devexp/cadence-codelab/eatsapp/worker/workflow/eats"
+	s "go.uber.org/cadence/.gen/go/shared"
 )
 
 func (h *EatsService) show(w http.ResponseWriter, r *http.Request) {
@@ -45,7 +47,7 @@ func (h *EatsService) listOrders(w http.ResponseWriter, r *http.Request) error {
 	}
 
 	var err error
-	page.Orders, err = h.client.ListOpenWorkflow(&req)
+	page.Orders, err = h.client.ListOpenWorkflow(context.Background(), &req)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return err

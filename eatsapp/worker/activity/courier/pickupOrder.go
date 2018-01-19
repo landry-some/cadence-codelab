@@ -3,17 +3,18 @@ package courier
 import (
 	"context"
 
-	"go.uber.org/cadence"
+	"go.uber.org/cadence/activity"
+	"go.uber.org/cadence/workflow"
 	"go.uber.org/zap"
 )
 
 func init() {
-	cadence.RegisterActivity(PickUpOrderActivity)
+	activity.Register(PickUpOrderActivity)
 }
 
 // PickUpOrderActivity implements the pick-up order activity.
-func PickUpOrderActivity(ctx context.Context, execution cadence.WorkflowExecution, orderID string) (string, error) {
-	logger := cadence.GetActivityLogger(ctx)
+func PickUpOrderActivity(ctx context.Context, execution workflow.Execution, orderID string) (string, error) {
+	logger := activity.GetLogger(ctx)
 
 	err := notifyRestaurant(execution, orderID)
 	if err != nil {
@@ -22,7 +23,7 @@ func PickUpOrderActivity(ctx context.Context, execution cadence.WorkflowExecutio
 	}
 
 	// save current activity info so it can be completed asynchronously when expense is approved/rejected
-	activityInfo := cadence.GetActivityInfo(ctx)
+	activityInfo := activity.GetInfo(ctx)
 
 	// register token with external service
 	err = pickup(orderID, string(activityInfo.TaskToken))
@@ -34,10 +35,10 @@ func PickUpOrderActivity(ctx context.Context, execution cadence.WorkflowExecutio
 	// ErrActivityResultPending is returned from activity's execution to indicate the activity is not completed when it returns.
 	// activity will be completed asynchronously when Client.CompleteActivity() is called.
 	logger.Info("Successfully dispatched courier.", zap.String("Order ID", orderID))
-	return "", cadence.ErrActivityResultPending
+	return "", activity.ErrResultPending
 }
 
-func notifyRestaurant(execution cadence.WorkflowExecution, orderID string) error {
+func notifyRestaurant(execution workflow.Execution, orderID string) error {
 	url := "http://localhost:8090/restaurant?action=p_sig&id=" + orderID +
 		"&workflow_id=" + execution.ID + "&run_id=" + execution.RunID
 	return sendPatch(url)

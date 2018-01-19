@@ -8,7 +8,7 @@ import (
 	_ "code.uber.internal/devexp/cadence-codelab/eatsapp/worker/workflow/courier"
 	_ "code.uber.internal/devexp/cadence-codelab/eatsapp/worker/workflow/eats"
 	_ "code.uber.internal/devexp/cadence-codelab/eatsapp/worker/workflow/restaurant"
-	"go.uber.org/cadence"
+	"go.uber.org/cadence/worker"
 )
 
 const (
@@ -18,7 +18,7 @@ const (
 func main() {
 	runtime := common.NewRuntime()
 	// Configure worker options.
-	workerOptions := cadence.WorkerOptions{
+	workerOptions := worker.Options{
 		MetricsScope: runtime.Scope,
 		Logger:       runtime.Logger,
 	}

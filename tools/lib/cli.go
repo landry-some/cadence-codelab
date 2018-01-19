@@ -2,6 +2,7 @@ package lib
 
 import (
 	"bufio"
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -9,13 +10,13 @@ import (
 	"strconv"
 	"time"
 
-	factory "code.uber.internal/devexp/cadence-codelab/common"
+	"code.uber.internal/devexp/cadence-codelab/common"
 	"github.com/pborman/uuid"
 	"github.com/urfave/cli"
-	"go.uber.org/cadence"
+
 	s "go.uber.org/cadence/.gen/go/shared"
-	"go.uber.org/cadence/common"
-	"go.uber.org/cadence/common/util"
+	"go.uber.org/cadence/client"
+	"go.uber.org/cadence/workflow"
 )
 
 /**
@@ -99,7 +100,7 @@ func RegisterDomain(c *cli.Context) {
 		EmitMetric:                             common.BoolPtr(emitMetric),
 	}
 
-	err := domainClient.Register(request)
+	err := domainClient.Register(context.Background(), request)
 	if err != nil {
 		if _, ok := err.(*s.DomainAlreadyExistsError); !ok {
 			fmt.Printf("Operation failed: %v.\n", err.Error())
@@ -129,7 +130,7 @@ func UpdateDomain(c *cli.Context) {
 		EmitMetric:                             common.BoolPtr(emitMetric),
 	}
 
-	err := domainClient.Update(domain, info, config)
+	err := domainClient.Update(context.Background(), domain, info, config)
 	if err != nil {
 		if _, ok := err.(*s.EntityNotExistsError); !ok {
 			fmt.Printf("Operation failed: %v.\n", err.Error())
@@ -146,7 +147,7 @@ func DescribeDomain(c *cli.Context) {
 	domainClient := getDomainClient(c)
 	domain := getRequiredGlobalOption(c, FlagDomain)
 
-	info, config, err := domainClient.Describe(domain)
+	info, config, err := domainClient.Describe(context.Background(), domain)
 	if err != nil {
 		if _, ok := err.(*s.EntityNotExistsError); !ok {
 			fmt.Printf("Operation failed: %v.\n", err.Error())
@@ -172,16 +173,21 @@ func ShowHistory(c *cli.Context) {
 	rid := c.String(FlagRunID)
 	printRawTime := c.Bool(FlagPrintRawTime)
 
-	history, err := wfClient.GetWorkflowHistory(wid, rid)
-	if err != nil {
-		ExitIfError(err)
+	ite := wfClient.GetWorkflowHistory(context.Background(), wid, rid, false, s.HistoryEventFilterTypeAllEvent)
+	events := []*s.HistoryEvent{}
+	for ite.HasNext() {
+		event, err := ite.Next()
+		if err != nil {
+			ExitIfError(err)
+		}
+		events = append(events, event)
 	}
 
-	for _, e := range history.GetEvents() {
+	for _, e := range events {
 		if printRawTime {
-			fmt.Printf("%d, %d, %s\n", e.GetEventId(), e.GetTimestamp(), util.HistoryEventToString(e))
+			fmt.Printf("%d, %d, %s\n", e.GetEventId(), e.GetTimestamp(), common.HistoryEventToString(e))
 		} else {
-			fmt.Printf("%d, %s, %s\n", e.GetEventId(), convertTime(e.GetTimestamp()), util.HistoryEventToString(e))
+			fmt.Printf("%d, %s, %s\n", e.GetEventId(), convertTime(e.GetTimestamp()), common.HistoryEventToString(e))
 		}
 	}
 }
@@ -207,21 +213,21 @@ func StartWorkflow(c *cli.Context) {
 
 	input := c.String(FlagInput)
 
-	workflowOptions := cadence.StartWorkflowOptions{
+	workflowOptions := client.StartWorkflowOptions{
 		ID:                              wid,
 		TaskList:                        tasklist,
 		ExecutionStartToCloseTimeout:    time.Duration(et) * time.Second,
 		DecisionTaskStartToCloseTimeout: time.Duration(dt) * time.Second,
 	}
 
-	var we *cadence.WorkflowExecution
+	var we *workflow.Execution
 	var err error
 	if len(input) > 0 {
 		// assume workflow takes one input of string type
-		we, err = wfClient.StartWorkflow(workflowOptions, workflowType, input)
+		we, err = wfClient.StartWorkflow(context.Background(), workflowOptions, workflowType, input)
 	} else {
 		// assume workflow takes no input
-		we, err = wfClient.StartWorkflow(workflowOptions, workflowType)
+		we, err = wfClient.StartWorkflow(context.Background(), workflowOptions, workflowType)
 	}
 	if err != nil {
 		fmt.Printf("Failed to create workflow with error: %+v\n", err)
@@ -238,7 +244,7 @@ func TerminateWorkflow(c *cli.Context) {
 	rid := c.String(FlagRunID)
 	reason := c.String(FlagReason)
 
-	err := wfClient.TerminateWorkflow(wid, rid, reason, nil)
+	err := wfClient.TerminateWorkflow(context.Background(), wid, rid, reason, nil)
 
 	if err != nil {
 		fmt.Printf("Terminate workflow failed: %v\n", err)
@@ -254,7 +260,7 @@ func CancelWorkflow(c *cli.Context) {
 	wid := getRequiredOption(c, FlagWorkflowID)
 	rid := c.String(FlagRunID)
 
-	err := wfClient.CancelWorkflow(wid, rid)
+	err := wfClient.CancelWorkflow(context.Background(), wid, rid)
 
 	if err != nil {
 		fmt.Printf("Cancel workflow failed: %v\n", err)
@@ -274,9 +280,9 @@ func SignalWorkflow(c *cli.Context) {
 
 	var err error
 	if len(input) > 0 {
-		err = wfClient.SignalWorkflow(wid, rid, name, input)
+		err = wfClient.SignalWorkflow(context.Background(), wid, rid, name, input)
 	} else {
-		err = wfClient.SignalWorkflow(wid, rid, name, nil)
+		err = wfClient.SignalWorkflow(context.Background(), wid, rid, name, nil)
 	}
 
 	if err != nil {
@@ -313,7 +319,7 @@ func QueryWorkflow(c *cli.Context) {
 		}
 
 		for _, e := range result {
-			fmt.Printf("%s, -w %s -r %s", e.GetType().GetName(), e.GetExecution().GetWorkflowId(), e.GetExecution().GetRunId())
+			fmt.Printf("%s, -w %s -r %s", e.Type.GetName(), e.Execution.GetWorkflowId(), e.Execution.GetRunId())
 			if printRawTime {
 				fmt.Printf(" [%d, %d]\n", e.GetStartTime(), e.GetCloseTime())
 			} else {
@@ -336,7 +342,7 @@ func QueryWorkflow(c *cli.Context) {
 	}
 }
 
-func queryOpenWorkflow(client cadence.Client, pageSize int, earliestTime, latestTime int64, workflowID, workflowType string, nextPageToken []byte) ([]*s.WorkflowExecutionInfo, []byte) {
+func queryOpenWorkflow(client client.Client, pageSize int, earliestTime, latestTime int64, workflowID, workflowType string, nextPageToken []byte) ([]*s.WorkflowExecutionInfo, []byte) {
 	request := &s.ListOpenWorkflowExecutionsRequest{
 		MaximumPageSize: common.Int32Ptr(int32(pageSize)),
 		NextPageToken:   nextPageToken,
@@ -352,14 +358,14 @@ func queryOpenWorkflow(client cadence.Client, pageSize int, earliestTime, latest
 		request.TypeFilter = &s.WorkflowTypeFilter{Name: common.StringPtr(workflowType)}
 	}
 
-	response, err := client.ListOpenWorkflow(request)
+	response, err := client.ListOpenWorkflow(context.Background(), request)
 	if err != nil {
 		ExitIfError(err)
 	}
-	return response.GetExecutions(), response.GetNextPageToken()
+	return response.Executions, response.NextPageToken
 }
 
-func queryClosedWorkflow(client cadence.Client, pageSize int, earliestTime, latestTime int64, workflowID, workflowType string, nextPageToken []byte) ([]*s.WorkflowExecutionInfo, []byte) {
+func queryClosedWorkflow(client client.Client, pageSize int, earliestTime, latestTime int64, workflowID, workflowType string, nextPageToken []byte) ([]*s.WorkflowExecutionInfo, []byte) {
 	request := &s.ListClosedWorkflowExecutionsRequest{
 		MaximumPageSize: common.Int32Ptr(int32(pageSize)),
 		NextPageToken:   nextPageToken,
@@ -375,14 +381,14 @@ func queryClosedWorkflow(client cadence.Client, pageSize int, earliestTime, late
 		request.TypeFilter = &s.WorkflowTypeFilter{Name: common.StringPtr(workflowType)}
 	}
 
-	response, err := client.ListClosedWorkflow(request)
+	response, err := client.ListClosedWorkflow(context.Background(), request)
 	if err != nil {
 		ExitIfError(err)
 	}
-	return response.GetExecutions(), response.GetNextPageToken()
+	return response.Executions, response.NextPageToken
 }
 
-func getDomainClient(c *cli.Context) cadence.DomainClient {
+func getDomainClient(c *cli.Context) client.DomainClient {
 	address := c.GlobalString(FlagAddress)
 
 	builder := getBuilder(address)
@@ -393,7 +399,7 @@ func getDomainClient(c *cli.Context) cadence.DomainClient {
 	return domainClient
 }
 
-func getWorkflowClient(c *cli.Context) cadence.Client {
+func getWorkflowClient(c *cli.Context) client.Client {
 	address := c.GlobalString(FlagAddress)
 	domain := getRequiredGlobalOption(c, FlagDomain)
 
@@ -422,8 +428,8 @@ func getRequiredGlobalOption(c *cli.Context, optionName string) string {
 	return value
 }
 
-func getBuilder(address string) *factory.WorkflowClientBuilder {
-	builder := factory.NewBuilder()
+func getBuilder(address string) *common.WorkflowClientBuilder {
+	builder := common.NewBuilder()
 	if len(address) == 0 {
 		address = localHostPort
 	}

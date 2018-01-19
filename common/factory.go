@@ -3,12 +3,12 @@ package common
 import (
 	"errors"
 
-	"go.uber.org/cadence"
-	m "go.uber.org/cadence/.gen/go/cadence"
+	"go.uber.org/cadence/.gen/go/cadence/workflowserviceclient"
+	"go.uber.org/cadence/client"
+	"go.uber.org/yarpc"
 
 	"github.com/uber-go/tally"
-	"github.com/uber/tchannel-go"
-	"github.com/uber/tchannel-go/thrift"
+	"go.uber.org/yarpc/transport/tchannel"
 )
 
 const (
@@ -18,7 +18,7 @@ const (
 
 // WorkflowClientBuilder build client to cadence service
 type WorkflowClientBuilder struct {
-	tchanClient    thrift.TChanClient
+	dispatcher     *yarpc.Dispatcher
 	hostPort       string
 	domain         string
 	clientIdentity string
@@ -54,51 +54,64 @@ func (b *WorkflowClientBuilder) SetMetricsScope(metricsScope tally.Scope) *Workf
 	return b
 }
 
+// SetDispatcher sets the dispatcher for the builder
+func (b *WorkflowClientBuilder) SetDispatcher(dispatcher *yarpc.Dispatcher) *WorkflowClientBuilder {
+	b.dispatcher = dispatcher
+	return b
+}
+
 // BuildCadenceClient builds a client to cadence service
-func (b *WorkflowClientBuilder) BuildCadenceClient() (cadence.Client, error) {
+func (b *WorkflowClientBuilder) BuildCadenceClient() (client.Client, error) {
 	service, err := b.BuildServiceClient()
 	if err != nil {
 		return nil, err
 	}
 
-	return cadence.NewClient(
-		service, b.domain, &cadence.ClientOptions{Identity: b.clientIdentity, MetricsScope: b.metricsScope}), nil
+	return client.NewClient(
+		service, b.domain, &client.Options{Identity: b.clientIdentity, MetricsScope: b.metricsScope}), nil
 }
 
 // BuildCadenceDomainClient builds a domain client to cadence service
-func (b *WorkflowClientBuilder) BuildCadenceDomainClient() (cadence.DomainClient, error) {
+func (b *WorkflowClientBuilder) BuildCadenceDomainClient() (client.DomainClient, error) {
 	service, err := b.BuildServiceClient()
 	if err != nil {
 		return nil, err
 	}
 
-	return cadence.NewDomainClient(
-		service, &cadence.ClientOptions{Identity: b.clientIdentity, MetricsScope: b.metricsScope}), nil
+	return client.NewDomainClient(
+		service, &client.Options{Identity: b.clientIdentity, MetricsScope: b.metricsScope}), nil
 }
 
-// BuildServiceClient builds a thrift service client to cadence service
-func (b *WorkflowClientBuilder) BuildServiceClient() (m.TChanWorkflowService, error) {
+// BuildServiceClient builds a rpc service client to cadence service
+func (b *WorkflowClientBuilder) BuildServiceClient() (workflowserviceclient.Interface, error) {
 	if err := b.build(); err != nil {
 		return nil, err
 	}
 
-	return m.NewTChanWorkflowServiceClient(b.tchanClient), nil
+	return workflowserviceclient.New(b.dispatcher.ClientConfig(cadenceFrontendService)), nil
 }
 
 func (b *WorkflowClientBuilder) build() error {
-	if b.tchanClient != nil {
+	if b.dispatcher != nil {
 		return nil
 	}
+
 	if len(b.hostPort) == 0 {
 		return errors.New("HostPort must be valid")
 	}
 
-	tchan, err := tchannel.NewChannel(cadenceClientName, nil)
+	ch, err := tchannel.NewChannelTransport(
+		tchannel.ServiceName(cadenceClientName))
 	if err != nil {
 		return err
 	}
 
-	opts := &thrift.ClientOptions{HostPort: b.hostPort}
-	b.tchanClient = thrift.NewClient(tchan, cadenceFrontendService, opts)
+	b.dispatcher = yarpc.NewDispatcher(yarpc.Config{
+		Name: cadenceClientName,
+		Outbounds: yarpc.Outbounds{
+			cadenceFrontendService: {Unary: ch.NewSingleOutbound(b.hostPort)},
+		},
+	})
+
 	return nil
 }

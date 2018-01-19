@@ -3,37 +3,37 @@ package restaurant
 import (
 	"time"
 
-	"go.uber.org/cadence"
+	"go.uber.org/cadence/workflow"
 	"go.uber.org/zap"
 
 	"code.uber.internal/devexp/cadence-codelab/eatsapp/worker/activity/restaurant"
 )
 
 func init() {
-	cadence.RegisterWorkflow(OrderWorkflow)
+	workflow.Register(OrderWorkflow)
 }
 
 // OrderWorkflow implements the restaurant order workflow.
-func OrderWorkflow(ctx cadence.Context, wfRunID string, orderID string, items []string) (time.Duration, error) {
-	ao := cadence.ActivityOptions{
+func OrderWorkflow(ctx workflow.Context, wfRunID string, orderID string, items []string) (time.Duration, error) {
+	ao := workflow.ActivityOptions{
 		ScheduleToStartTimeout: time.Minute * 5,
 		StartToCloseTimeout:    time.Minute * 15,
 	}
-	ctx = cadence.WithActivityOptions(ctx, ao)
+	ctx = workflow.WithActivityOptions(ctx, ao)
 
-	err := cadence.ExecuteActivity(ctx, restaurant.PlaceOrderActivity, wfRunID, orderID, items).Get(ctx, nil)
+	err := workflow.ExecuteActivity(ctx, restaurant.PlaceOrderActivity, wfRunID, orderID, items).Get(ctx, nil)
 	if err != nil {
-		cadence.GetLogger(ctx).Error("Failed to send order to restaurant", zap.Error(err))
+		workflow.GetLogger(ctx).Error("Failed to send order to restaurant", zap.Error(err))
 		return time.Minute * 0, err
 	}
 
 	var eta time.Duration
-	err = cadence.ExecuteActivity(ctx, restaurant.EstimateETAActivity, orderID).Get(ctx, &eta)
+	err = workflow.ExecuteActivity(ctx, restaurant.EstimateETAActivity, orderID).Get(ctx, &eta)
 	if err != nil {
-		cadence.GetLogger(ctx).Error("Failed to estimate ETA for order ready", zap.Error(err))
+		workflow.GetLogger(ctx).Error("Failed to estimate ETA for order ready", zap.Error(err))
 		return time.Minute * 0, err
 	}
 
-	cadence.GetLogger(ctx).Info("Completed PlaceOrder!")
+	workflow.GetLogger(ctx).Info("Completed PlaceOrder!")
 	return eta, err
 }
