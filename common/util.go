@@ -83,7 +83,10 @@ func (h *Runtime) doInit() {
 	if domainCreated {
 		return
 	}
-	domainClient, _ := h.Builder.BuildCadenceDomainClient()
+	domainClient, err := h.Builder.BuildCadenceDomainClient()
+	if err != nil {
+		panic(err)
+	}
 	request := &s.RegisterDomainRequest{
 		Name:                                   StringPtr(h.Config.DomainName),
 		Description:                            StringPtr("domain for cadence sample code"),

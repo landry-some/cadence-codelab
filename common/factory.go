@@ -113,5 +113,9 @@ func (b *WorkflowClientBuilder) build() error {
 		},
 	})
 
+	if err := b.dispatcher.Start(); err != nil {
+		panic(err)
+	}
+
 	return nil
 }
