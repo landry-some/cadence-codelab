@@ -2,11 +2,11 @@ package restaurant
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/url"
 
 	"go.uber.org/cadence/activity"
-	"go.uber.org/zap"
 )
 
 func init() {
@@ -15,22 +15,7 @@ func init() {
 
 // PlaceOrderActivity implements of send order activity.
 func PlaceOrderActivity(ctx context.Context, wfRunID string, orderID string, items []string) (string, error) {
-	logger := activity.GetLogger(ctx)
-
-	// save current activity info so it can be completed asynchronously when expense is approved/rejected
-	activityInfo := activity.GetInfo(ctx)
-
-	// register token with external service
-	err := sendOrder(wfRunID, orderID, items, string(activityInfo.TaskToken))
-	if err != nil {
-		logger.Info("Failed to send order.", zap.Error(err))
-		return "", err
-	}
-
-	// ErrActivityResultPending is returned from activity's execution to indicate the activity is not completed when it returns.
-	// activity will be completed asynchronously when Client.CompleteActivity() is called.
-	logger.Info("Successfully sent order.", zap.String("Order ID", orderID), zap.Strings("Items", items))
-	return "", activity.ErrResultPending
+	return "", errors.New("not implemented")
 }
 
 func sendOrder(wfRunID string, orderID string, items []string, taskToken string) error {

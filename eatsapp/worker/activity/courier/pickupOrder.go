@@ -2,10 +2,10 @@ package courier
 
 import (
 	"context"
+	"errors"
 
 	"go.uber.org/cadence/activity"
 	"go.uber.org/cadence/workflow"
-	"go.uber.org/zap"
 )
 
 func init() {
@@ -14,28 +14,7 @@ func init() {
 
 // PickUpOrderActivity implements the pick-up order activity.
 func PickUpOrderActivity(ctx context.Context, execution workflow.Execution, orderID string) (string, error) {
-	logger := activity.GetLogger(ctx)
-
-	err := notifyRestaurant(execution, orderID)
-	if err != nil {
-		logger.Info("Failed to notify restaurant.", zap.Error(err))
-		return "", err
-	}
-
-	// save current activity info so it can be completed asynchronously when expense is approved/rejected
-	activityInfo := activity.GetInfo(ctx)
-
-	// register token with external service
-	err = pickup(orderID, string(activityInfo.TaskToken))
-	if err != nil {
-		logger.Info("Failed to dispatch corier order.", zap.Error(err))
-		return "", err
-	}
-
-	// ErrActivityResultPending is returned from activity's execution to indicate the activity is not completed when it returns.
-	// activity will be completed asynchronously when Client.CompleteActivity() is called.
-	logger.Info("Successfully dispatched courier.", zap.String("Order ID", orderID))
-	return "", activity.ErrResultPending
+	return "", errors.New("not implemented")
 }
 
 func notifyRestaurant(execution workflow.Execution, orderID string) error {

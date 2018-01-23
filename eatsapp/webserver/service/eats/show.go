@@ -2,6 +2,7 @@ package eats
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"reflect"
 	"runtime"
@@ -70,4 +71,10 @@ func (h *EatsService) showOrder(
 func (h *EatsService) processExecution(workflowID string, runID string) (*TaskGroup, error) {
 	tf := NewTaskGroupExecution(h.client)
 	return tf.Transform(workflowID, runID)
+}
+
+// listOpenWorkflows returns all the open eats order workflows
+// created over the past ten hours
+func (h *EatsService) listOpenWorkflows() (*s.ListOpenWorkflowExecutionsResponse, error) {
+	return nil, errors.New("not implemented")
 }

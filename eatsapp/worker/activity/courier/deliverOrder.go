@@ -2,9 +2,9 @@ package courier
 
 import (
 	"context"
+	"errors"
 
 	"go.uber.org/cadence/activity"
-	"go.uber.org/zap"
 )
 
 func init() {
@@ -13,22 +13,7 @@ func init() {
 
 // DeliverOrderActivity implements the devliver order activity.
 func DeliverOrderActivity(ctx context.Context, orderID string) (string, error) {
-	logger := activity.GetLogger(ctx)
-
-	// save current activity info so it can be completed asynchronously when expense is approved/rejected
-	activityInfo := activity.GetInfo(ctx)
-
-	// register token with external service
-	err := deliver(orderID, string(activityInfo.TaskToken))
-	if err != nil {
-		logger.Info("Failed to dispatch corier order.", zap.Error(err))
-		return "", err
-	}
-
-	// ErrActivityResultPending is returned from activity's execution to indicate the activity is not completed when it returns.
-	// activity will be completed asynchronously when Client.CompleteActivity() is called.
-	logger.Info("Successfully dispatched courier.", zap.String("Order ID", orderID))
-	return "", activity.ErrResultPending
+	return "", errors.New("not implemented")
 }
 
 func deliver(orderID string, taskToken string) error {
