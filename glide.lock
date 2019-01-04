@@ -1,5 +1,5 @@
 hash: 239964a799ec1fbf7a0b7baf624d44d17b391b2fa5d3ec271739eb3dce453f9a
-updated: 2018-01-18T15:55:42.78618-08:00
+updated: 2019-01-04T15:32:37.94753-08:00
 imports:
 - name: github.com/apache/thrift
   version: 9549b25c77587b29be4e0b5c258221a4ed85d37a
@@ -15,12 +15,8 @@ imports:
   - spew
 - name: github.com/facebookgo/clock
   version: 600d898af40aa09a7a93ecb9265d87b0504b6f03
-- name: github.com/gogo/protobuf
-  version: 342cbe0a04158f6dcb03ca0079991a51a4248c02
-  subpackages:
-  - proto
 - name: github.com/golang/mock
-  version: 13f360950a79f5864a972c786a10a50e44b69541
+  version: 51421b967af1f557f93a59e0057aaf15ca02e29c
   subpackages:
   - gomock
 - name: github.com/golang/protobuf
@@ -43,9 +39,10 @@ imports:
   subpackages:
   - difflib
 - name: github.com/prometheus/client_golang
-  version: 967789050ba94deca04a5e84cce8ad472ce313c1
+  version: 505eaef017263e299324067d40ca2c48f6a2cf50
   subpackages:
   - prometheus
+  - prometheus/internal
   - prometheus/promhttp
 - name: github.com/prometheus/client_model
   version: 99fa1f4be8e564e8a6b613da7fa6f46c9edafc6c
@@ -64,7 +61,7 @@ imports:
 - name: github.com/stretchr/objx
   version: bc43df392909781b3b7b1912fcf414b6e088936e
 - name: github.com/stretchr/testify
-  version: e964b172ca7f4c322ee4c39ea605ff53fab44f79
+  version: f35b8ab0b5a2cef36673838d662e249dd9c94686
   subpackages:
   - assert
   - mock
@@ -79,7 +76,7 @@ imports:
   subpackages:
   - m3
 - name: github.com/uber/tchannel-go
-  version: 2d75494d3a0ffabbd00bc2cb71ed039d94def186
+  version: 162ecb0dc97845a0c42aae3899651dba111085e5
   subpackages:
   - internal/argreader
   - relay
@@ -90,9 +87,9 @@ imports:
 - name: github.com/urfave/cli
   version: b892ba3809cd07fcf2b064e166b0c2e16e0147bd
 - name: go.uber.org/atomic
-  version: 4e336646b2ef9fc6e47be8e21594178f98e5ebcf
+  version: 1ea20fb1cbb1cc08cbd0d913a96dead89aa18289
 - name: go.uber.org/cadence
-  version: e7123e7586e43a82c0a658403523f890d14668a9
+  version: 28753167e2ac4be2087c07044d2af9cd4382d58f
   subpackages:
   - .gen/go/cadence
   - .gen/go/cadence/workflowserviceclient
@@ -111,8 +108,14 @@ imports:
   - workflow
 - name: go.uber.org/multierr
   version: 3c4937480c32f4c13a875a1829af76c98ca3d40a
+- name: go.uber.org/net/metrics
+  version: 1e19de5b971489a45d178e12a0f72a78c70e300e
+  subpackages:
+  - bucket
+  - push
+  - tallypush
 - name: go.uber.org/thriftrw
-  version: 6216e5bb19132c14e979cf9c62abae6f022a0c0d
+  version: f21741d67580a27b01451386c3998090905dc243
   subpackages:
   - envelope
   - internal/envelope/exception
@@ -122,7 +125,7 @@ imports:
   - version
   - wire
 - name: go.uber.org/yarpc
-  version: fcda50e344855f55cc48369437d2ca1b37f8915a
+  version: 610484cec8d4c2c3fa34439fc91bcc8c60fa354c
   subpackages:
   - api/backoff
   - api/encoding
@@ -131,7 +134,6 @@ imports:
   - api/transport
   - encoding/thrift
   - encoding/thrift/internal
-  - encoding/thrift/thriftrw-plugin-yarpc
   - internal
   - internal/backoff
   - internal/bufferpool
@@ -145,7 +147,6 @@ imports:
   - internal/iopool
   - internal/observability
   - internal/outboundmiddleware
-  - internal/pally
   - internal/request
   - internal/yarpcerrors
   - peer
@@ -154,22 +155,20 @@ imports:
   - pkg/errors
   - pkg/lifecycle
   - pkg/procedure
-  - transport/http
   - transport/tchannel
   - transport/tchannel/internal
   - yarpcconfig
   - yarpcerrors
 - name: go.uber.org/zap
-  version: fab453050a7a08c35f31fc5fff6f2dbd962285ab
+  version: ff33455a0e382e8a81d14dd7c922020b6b5e7982
   subpackages:
   - buffer
   - internal/bufferpool
   - internal/color
   - internal/exit
-  - internal/multierror
   - zapcore
 - name: golang.org/x/net
-  version: 5ccada7d0a7ba9aeb5d3aca8d3501b4c2a509fec
+  version: 927f97764cc334a6575f4b7a1584a147864d5723
   repo: https://github.com/golang/net
   subpackages:
   - bpf

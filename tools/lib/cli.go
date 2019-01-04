@@ -130,7 +130,12 @@ func UpdateDomain(c *cli.Context) {
 		EmitMetric:                             common.BoolPtr(emitMetric),
 	}
 
-	err := domainClient.Update(context.Background(), domain, info, config)
+	req := &s.UpdateDomainRequest{
+		Name:          &domain,
+		UpdatedInfo:   info,
+		Configuration: config,
+	}
+	err := domainClient.Update(context.Background(), req)
 	if err != nil {
 		if _, ok := err.(*s.EntityNotExistsError); !ok {
 			fmt.Printf("Operation failed: %v.\n", err.Error())
@@ -147,7 +152,7 @@ func DescribeDomain(c *cli.Context) {
 	domainClient := getDomainClient(c)
 	domain := getRequiredGlobalOption(c, FlagDomain)
 
-	info, config, err := domainClient.Describe(context.Background(), domain)
+	resp, err := domainClient.Describe(context.Background(), domain)
 	if err != nil {
 		if _, ok := err.(*s.EntityNotExistsError); !ok {
 			fmt.Printf("Operation failed: %v.\n", err.Error())
@@ -155,6 +160,8 @@ func DescribeDomain(c *cli.Context) {
 			fmt.Printf("Domain %s not exists.\n", domain)
 		}
 	} else {
+		info := resp.DomainInfo
+		config := resp.Configuration
 		fmt.Printf("Name:%v, Description:%v, OwnerEmail:%v, Status:%v, RetentionInDays:%v, EmitMetrics:%v\n",
 			info.GetName(),
 			info.GetDescription(),
