@@ -5,7 +5,7 @@ import:
   subpackages:
   - m3
 - package: go.uber.org/cadence
-  versoin: ^0.7.6
+  version: ^0.7.6
 - package: go.uber.org/zap
   subpackages:
   - zapcore
