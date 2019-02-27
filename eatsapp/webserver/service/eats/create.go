@@ -1,9 +1,14 @@
 package eats
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
+
+	"code.uber.internal/devexp/cadence-codelab/eatsapp/worker/workflow/eats"
+	"go.uber.org/cadence/client"
 
 	"go.uber.org/cadence/workflow"
 )
@@ -36,6 +41,13 @@ func (h *EatsService) create(w http.ResponseWriter, r *http.Request) {
 
 // startOrderWorkflow starts the eats order workflow
 func (h *EatsService) startOrderWorkflow(items []string) (*workflow.Execution, error) {
-	// THIS IS A PLACEHOLDER IMPLEMENTATION
-	return nil, fmt.Errorf("not implemented")
+	orderID := fmt.Sprintf("EO-USR-JOE-%v", time.Now().Unix())
+	workflowOptions := client.StartWorkflowOptions{
+		ID:                              orderID,
+		TaskList:                        cadenceTaskList,
+		ExecutionStartToCloseTimeout:    10 * time.Minute,
+		DecisionTaskStartToCloseTimeout: 10 * time.Second,
+	}
+
+	return h.client.StartWorkflow(context.Background(), workflowOptions, eats.OrderWorkflow, orderID, items)
 }

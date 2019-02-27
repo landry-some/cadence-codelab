@@ -11,7 +11,6 @@ func init() {
 
 // OrderWorkflow implements the eats order workflow.
 func OrderWorkflow(ctx workflow.Context, orderID string, items []string) error {
-
 	workflow.GetLogger(ctx).Info("Received order", zap.Strings("items", items))
 
 	restaurantEta, err := placeRestaurantOrder(ctx, orderID, items)

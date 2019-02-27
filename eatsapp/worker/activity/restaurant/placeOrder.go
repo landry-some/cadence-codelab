@@ -2,7 +2,7 @@ package restaurant
 
 import (
 	"context"
-	"errors"
+	"go.uber.org/zap"
 	"net/http"
 	"net/url"
 
@@ -15,7 +15,17 @@ func init() {
 
 // PlaceOrderActivity implements of send order activity.
 func PlaceOrderActivity(ctx context.Context, wfRunID string, orderID string, items []string) (string, error) {
-	return "", errors.New("not implemented")
+	logger := activity.GetLogger(ctx)
+	activityInfo := activity.GetInfo(ctx)
+
+	err := sendOrder(wfRunID, orderID, items, string(activityInfo.TaskToken))
+	if err != nil {
+		logger.Info("Failed to send order.", zap.Error(err))
+		return "", err
+	}
+
+	logger.Info("Successfully sent order.", zap.String("Order id", orderID), zap.Strings("Items", items))
+	return "", activity.ErrResultPending
 }
 
 func sendOrder(wfRunID string, orderID string, items []string, taskToken string) error {
