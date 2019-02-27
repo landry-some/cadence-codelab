@@ -2,6 +2,7 @@ package eats
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"reflect"
 	"runtime"
@@ -72,27 +73,8 @@ func (h *EatsService) processExecution(workflowID string, runID string) (*TaskGr
 	return tf.Transform(workflowID, runID)
 }
 
-func getWorkflowName(workflowFunc interface{}) string {
-	return runtime.FuncForPC(reflect.ValueOf(workflowFunc).Pointer()).Name()
-}
-
 // listOpenWorkflows returns all the open eats order workflows
 // created over the past ten hours
 func (h *EatsService) listOpenWorkflows() (*s.ListOpenWorkflowExecutionsResponse, error) {
-	startTime := time.Now().Add(-10 * time.Hour).UnixNano()
-	latestTime := time.Now().Add(time.Minute).UnixNano()
-
-	workflowName := getWorkflowName(eats.OrderWorkflow)
-
-	req := s.ListOpenWorkflowExecutionsRequest{
-		StartTimeFilter: &s.StartTimeFilter{
-			EarliestTime: &startTime,
-			LatestTime:   &latestTime,
-		},
-		TypeFilter: &s.WorkflowTypeFilter{
-			Name: &workflowName,
-		},
-	}
-
-	return h.client.ListOpenWorkflow(context.Background(), &req)
+	return nil, errors.New("not implemented")
 }

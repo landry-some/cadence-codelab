@@ -39,9 +39,11 @@ func NewService(c client.Client, menu *common.Menu) *EatsService {
 func (h *EatsService) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case "GET":
-		h.show(w, r)
+		// PLACEHOLDER IMPL
+		http.Error(w, "Not Implemented", http.StatusInternalServerError)
 	case "POST":
-		h.create(w, r)
+		// PLACEHOLDER IMPL
+		http.Error(w, "Not Implemented", http.StatusInternalServerError)
 	default:
 		http.Error(w, "", http.StatusInternalServerError)
 		return
