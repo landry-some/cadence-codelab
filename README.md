@@ -2,17 +2,29 @@ How to run the Eats Codelab
 ========================
 
 Follow steps in codelabs:
-https://codelabs.uberinternal.com/permalink/cadence
+https://codelabs.uberinternal.com/permalink/cadence-complexwf
 
-Hellow world example:
+Hello world example:
 ```
 make bins
 
 # start the cadence worker
 ./bins/helloworld_worker
 
-# start the web server
+# start the workflow
 ./bins/helloworld_starter
+
+```
+
+Cron example:
+```
+make bins
+
+# start the cadence worker
+./bins/cron_worker
+
+# start the workflow
+./bins/cron_starter
 
 ```
 

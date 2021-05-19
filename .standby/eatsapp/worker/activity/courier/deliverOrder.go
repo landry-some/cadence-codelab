@@ -11,7 +11,7 @@ func init() {
 	activity.Register(DeliverOrderActivity)
 }
 
-// DeliverOrderActivity implements the devliver order activity.
+// DeliverOrderActivity implements the deliver order activity.
 func DeliverOrderActivity(ctx context.Context, orderID string) (string, error) {
 	logger := activity.GetLogger(ctx)
 
@@ -21,7 +21,7 @@ func DeliverOrderActivity(ctx context.Context, orderID string) (string, error) {
 	// register token with external service
 	err := deliver(orderID, string(activityInfo.TaskToken))
 	if err != nil {
-		logger.Info("Failed to dispatch corier order.", zap.Error(err))
+		logger.Info("Failed to dispatch courier order.", zap.Error(err))
 		return "", err
 	}
 

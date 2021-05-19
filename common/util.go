@@ -98,7 +98,7 @@ func (h *Runtime) doInit() {
 		}
 		logger.Info("Domain already registered.", zap.String("Domain", h.Config.DomainName))
 	} else {
-		logger.Info("Domain succeesfully registered.", zap.String("Domain", h.Config.DomainName))
+		logger.Info("Domain successfully registered.", zap.String("Domain", h.Config.DomainName))
 	}
 	domainCreated = true
 }
