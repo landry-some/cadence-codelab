@@ -1,12 +1,17 @@
 package restaurant
 
 import (
+	//
+	// Commented-out imports should later be uncommented when implementation is complete
+	//
+
 	"context"
 	"errors"
 	"net/http"
 	"net/url"
 
 	"go.uber.org/cadence/activity"
+	// "go.uber.org/zap"
 )
 
 func init() {

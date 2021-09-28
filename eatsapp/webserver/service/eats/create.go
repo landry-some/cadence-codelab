@@ -1,11 +1,20 @@
 package eats
 
 import (
+	//
+	// Commented-out imports should later be uncommented when implementation is complete
+	//
+
+	// "context"
 	"fmt"
 	"net/http"
 	"strings"
+	// "time"
 
+	// "go.uber.org/cadence/client"
 	"go.uber.org/cadence/workflow"
+
+	// "code.uber.internal/devexp/cadence-codelab/eatsapp/worker/workflow/eats"
 )
 
 func (h *EatsService) create(w http.ResponseWriter, r *http.Request) {
