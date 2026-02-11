@@ -1,53 +1,44 @@
-How to run the Eats Codelab
-========================
+# Go Services Collection
 
-Follow steps in codelabs:
-https://codelabs.uberinternal.com/permalink/cadence-complexwf
+A modular Go project containing multiple services and shared components organized in a single repository.
 
-Hello world example:
-```
-make bins
+This repository follows a multi-service layout, where each folder represents an independent application or scheduled job while sharing common utilities and configurations.
 
-# start the cadence worker
-./bins/helloworld_worker
+---
 
-# start the workflow
-./bins/helloworld_starter
+## 📦 Project Structure
 
-```
+- **common/** – Shared utilities, helpers, and reusable components
+- **config/** – Configuration management and environment setup
+- **cron/** – Scheduled jobs and background workers
+- **eatsapp/** – Service module (application-specific logic)
+- **helloworld/** – Example / starter service
+- **tools/** – Internal development tools and scripts
+- **.standby/** – Reserved or experimental components
 
-Cron example:
-```
-make bins
+Root-level files:
 
-# start the cadence worker
-./bins/cron_worker
+- `go.mod` / `go.sum` – Go module definition
+- `Makefile` – Build and task automation
+- `.gitignore` – Git exclusions
+- `.arcconfig` – Arcanist configuration
+- `METADATA` – Project metadata
 
-# start the workflow
-./bins/cron_starter
+---
 
-```
+## 🚀 Getting Started
 
-Eats example:
-Start cadence server locally
+### Prerequisites
 
-```
-make bins
+- Go 1.20+ (recommended)
+- Make (optional, for using Makefile commands)
 
-# start the cadence worker
-./bins/eats_worker
+---
 
-# start the web server
-./bins/eats_server
+## 🔧 Setup
 
-```
+Clone the repository:
 
-Goto localhost:8090/bistro for demo
-
-To directly use the complete example:
-```
-# copy paste the complete example
-make complete-example
-# compile
-make bins
-```
+```bash
+git clone <repository-url>
+cd <repository-name>
